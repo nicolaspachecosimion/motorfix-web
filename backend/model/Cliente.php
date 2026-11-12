@@ -1,60 +1,50 @@
 <?php
-require_once 'Conexion.php';
-
 class Cliente {
-    private $conexion;
-    
-    private $id_cliente;
     private $dni;
     private $nombre;
     private $telefono;
     private $id_usuario;
 
-    public function __construct() {
-        $this->conexion = Conexion::getInstancia();
+    public function __construct() {}
+
+    public function getDni() { return $this->dni; }
+    public function setDni($dni) { $this->dni = $dni; }
+
+    public function getNombre() { return $this->nombre; }
+    public function setNombre($nombre) { $this->nombre = $nombre; }
+
+    public function getTelefono() { return $this->telefono; }
+    public function setTelefono($telefono) { $this->telefono = $telefono; }
+
+    public function getIdUsuario() { return $this->id_usuario; }
+    public function setIdUsuario($id_usuario) { $this->id_usuario = $id_usuario; }
+
+    // Métodos CRUD
+    public function crear($conexion) {
+        $sql = "INSERT INTO Cliente (dni, nombre, telefono, id_usuario) VALUES (?, ?, ?, ?)";
+        $stmt = $conexion->prepare($sql);
+        return $stmt->execute([$this->dni, $this->nombre, $this->telefono, $this->id_usuario]);
     }
 
-    // Método para registrar un nuevo cliente vinculado a su cuenta de usuario
-    public function registrar($dni, $nombre, $telefono, $id_usuario) {
-        $sql = "INSERT INTO Cliente (dni, nombre, telefono, id_usuario) VALUES (:dni, :nombre, :telefono, :id_usuario)";
-        $stmt = $this->conexion->prepare($sql);
-        $stmt->bindParam(':dni', $dni);
-        $stmt->bindParam(':nombre', $nombre);
-        $stmt->bindParam(':telefono', $telefono);
-        $stmt->bindParam(':id_usuario', $id_usuario);
-        
-        return $stmt->execute();
+    public function actualizar($conexion) {
+        $sql = "UPDATE Cliente SET nombre = ?, telefono = ?, id_usuario = ? WHERE dni = ?";
+        $stmt = $conexion->prepare($sql);
+        return $stmt->execute([$this->nombre, $this->telefono, $this->id_usuario, $this->dni]);
     }
 
-    // Método para obtener los datos de un cliente específico por su ID
-    public function obtenerCliente($id_cliente) {
-        $sql = "SELECT id_cliente, dni, nombre, telefono, id_usuario FROM Cliente WHERE id_cliente = :id_cliente";
-        $stmt = $this->conexion->prepare($sql);
-        $stmt->bindParam(':id_cliente', $id_cliente);
-        $stmt->execute();
-        
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+    // Métodos de lectura 
+    public static function obtenerTodos($conexion) {
+        $sql = "SELECT * FROM Cliente";
+        $stmt = $conexion->query($sql);
+        return $stmt->fetchAll(PDO::FETCH_CLASS, 'Cliente');
     }
 
-    // Método para actualizar los datos personales de un cliente
-    public function actualizar($id_cliente, $dni, $nombre, $telefono) {
-        $sql = "UPDATE Cliente SET dni = :dni, nombre = :nombre, telefono = :telefono WHERE id_cliente = :id_cliente";
-        $stmt = $this->conexion->prepare($sql);
-        $stmt->bindParam(':dni', $dni);
-        $stmt->bindParam(':nombre', $nombre);
-        $stmt->bindParam(':telefono', $telefono);
-        $stmt->bindParam(':id_cliente', $id_cliente);
-        
-        return $stmt->execute();
-    }
-
-    // Método para eliminar un cliente
-    public function borrar($id_cliente) {
-        $sql = "DELETE FROM Cliente WHERE id_cliente = :id_cliente";
-        $stmt = $this->conexion->prepare($sql);
-        $stmt->bindParam(':id_cliente', $id_cliente);
-        
-        return $stmt->execute();
+    public static function obtenerPorDni($conexion, $dni_buscar) {
+        $sql = "SELECT * FROM Cliente WHERE dni = ?";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([$dni_buscar]);
+        $stmt->setFetchMode(PDO::FETCH_CLASS, 'Cliente');
+        return $stmt->fetch();
     }
 }
 ?>

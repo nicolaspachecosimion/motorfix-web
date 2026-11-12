@@ -1,31 +1,34 @@
 <?php
 class Conexion {
-    private static $instancia = null;
-    private $pdo;
+    private static $conexion = null;
 
-    private $host = '127.0.0.1';
-    private $dbname = 'motorfix';
-    private $username = 'root';
-    private $password = 'rootpassword';
-
-    private function __construct() {
-        try {
-            $opciones = [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false
-            ];
-            $this->pdo = new PDO("mysql:host={$this->host};dbname={$this->dbname};charset=utf8", $this->username, $this->password, $opciones);
-        } catch (PDOException $e) {
-            die("Error de conexión: " . $e->getMessage());
-        }
-    }
+    private function __construct() {}
 
     public static function getInstancia() {
-        if (self::$instancia === null) {
-            self::$instancia = new Conexion();
+        if (self::$conexion == null) {
+            $env = parse_ini_file(__DIR__ . '/../../.env');
+            
+            if (!$env) {
+                die("Error: No se pudo cargar el archivo .env");
+            }
+
+            $host = $env['DB_HOST'];
+            $port = $env['DB_PORT'];
+            $db   = $env['DB_NAME'];
+            $user = $env['DB_USER'];
+            $pass = $env['DB_PASS'];
+
+            $dsn = "mysql:host=$host;port=$port;dbname=$db;charset=utf8mb4";
+            
+            try {
+                self::$conexion = new PDO($dsn, $user, $pass);
+                self::$conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                self::$conexion->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+            } catch(PDOException $e) {
+                die("Error de conexión: " . $e->getMessage());
+            }
         }
-        return self::$instancia->pdo;
+        return self::$conexion;
     }
 }
 ?>
