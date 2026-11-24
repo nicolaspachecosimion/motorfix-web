@@ -1,0 +1,146 @@
+.pantalla-panel {
+    background-color: #16161a;
+    color: #f4f4f6;
+    min-height: 100vh;
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.navbar-panel {
+    background-color: #24242b;
+    border-bottom: 2px solid #e63946;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.navbar-marca h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #ffffff;
+}
+
+.navbar-marca span {
+    color: #e63946;
+}
+
+.navbar-usuario {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: #d1d1d6;
+}
+
+.contenedor-panel {
+    max-width: 1100px;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.tarjeta-seccion {
+    background-color: #24242b;
+    border: 1px solid #32323c;
+    border-top: 3px solid #e63946;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tarjeta-seccion h2 {
+    margin-top: 0;
+    color: #ffffff;
+    border-bottom: 1px solid #32323c;
+    padding-bottom: 0.75rem;
+}
+
+.form-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+}
+
+.form-inline .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 180px;
+}
+
+.form-inline label {
+    color: #b4b4be;
+    font-size: 0.9rem;
+}
+
+.form-inline input,
+.form-inline select {
+    padding: 0.65rem;
+    border-radius: 5px;
+    border: 1px solid #32323c;
+    background-color: #1b1b20;
+    color: #ffffff;
+}
+
+.form-inline input:focus,
+.form-inline select:focus {
+    outline: none;
+    border-color: #e63946;
+}
+
+.btn-primario {
+    background-color: #e63946;
+    color: #ffffff;
+    font-weight: 700;
+    border: none;
+    padding: 0.68rem 1.25rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-primario:hover {
+    background-color: #c92a37;
+}
+
+.btn-secundario {
+    background-color: transparent;
+    color: #e63946;
+    font-weight: 600;
+    border: 1px solid #e63946;
+    padding: 0.5rem 1rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-secundario:hover {
+    background-color: #e63946;
+    color: #ffffff;
+}
+
+.tabla-responsive {
+    overflow-x: auto;
+}
+
+.tabla-datos {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tabla-datos th,
+.tabla-datos td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #32323c;
+}
+
+.tabla-datos th {
+    background-color: #1b1b20;
+    color: #e63946;
+}

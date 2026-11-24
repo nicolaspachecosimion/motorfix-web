@@ -46,5 +46,13 @@ class Cliente {
         $stmt->setFetchMode(PDO::FETCH_CLASS, 'Cliente');
         return $stmt->fetch();
     }
+
+    public static function obtenerPorIdUsuario($conexion, $id_usuario_buscar) {
+        $sql = "SELECT * FROM Cliente WHERE id_usuario = ?";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([$id_usuario_buscar]);
+        $stmt->setFetchMode(PDO::FETCH_CLASS, 'Cliente');
+        return $stmt->fetch();
+    }
 }
 ?>
