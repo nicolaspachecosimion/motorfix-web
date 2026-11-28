@@ -1,119 +1,177 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const formVehiculo = document.getElementById("form-vehiculo");
-    const tablaVehiculos = document.getElementById("tabla-vehiculos");
-    const selectMatricula = document.getElementById("select-matricula");
+// Se ejecuta automáticamente al abrir panel_cliente.html
+function iniciarPanel() {
+    cargarVehiculos();
+    cargarCitas();
+}
 
-    // 1. Función para cargar vehículos en la tabla y en el desplegable de citas
-    async function cargarVehiculos() {
-        try {
-            const peticion = await fetch("../backend/api/api_vehiculos.php");
-            
-            if (peticion.status === 401) {
+// 1. Cargar vehículos del cliente en la tabla y en el desplegable
+function cargarVehiculos() {
+    fetch("../backend/api/api_vehiculos.php")
+        .then((response) => response.json())
+        .catch((error) => console.error("Error:", error))
+        .then(function (respuesta) {
+            if (!respuesta) return;
+
+            if (!respuesta.exito) {
                 window.location.href = "login.html";
                 return;
             }
 
-            const respuesta = await peticion.json();
+            var tabla = document.getElementById("tabla-vehiculos");
+            var select = document.getElementById("select-matricula");
 
-            if (respuesta.exito) {
-                tablaVehiculos.innerHTML = "";
-                selectMatricula.innerHTML = '<option value="">Selecciona un vehículo...</option>';
+            tabla.innerHTML = "";
+            select.innerHTML = '<option value="">Selecciona un vehículo...</option>';
 
-                if (respuesta.vehiculos.length === 0) {
-                    tablaVehiculos.innerHTML = '<tr><td colspan="4">Aún no tienes vehículos registrados.</td></tr>';
-                    return;
-                }
+            var lista = respuesta.vehiculos;
 
-                respuesta.vehiculos.forEach((v) => {
-                    // Pintar fila en la tabla
-                    const fila = document.createElement("tr");
-                    fila.innerHTML = `
-                        <td>${v.matricula}</td>
-                        <td>${v.marca}</td>
-                        <td>${v.modelo}</td>
-                        <td>
-                            <button type="button" class="btn-secundario btn-eliminar" data-matricula="${v.matricula}">
-                                Eliminar
-                            </button>
-                        </td>
-                    `;
-                    tablaVehiculos.appendChild(fila);
-
-                    // Añadir opción al <select> de citas
-                    const opcion = document.createElement("option");
-                    opcion.value = v.matricula;
-                    opcion.textContent = `${v.matricula} - ${v.marca} ${v.modelo}`;
-                    selectMatricula.appendChild(opcion);
-                });
+            if (lista.length === 0) {
+                tabla.innerHTML = '<tr><td colspan="4">Aún no tienes vehículos registrados.</td></tr>';
+                return;
             }
-        } catch (error) {
-            console.error("Error al cargar vehículos:", error);
+
+            for (var i = 0; i < lista.length; i++) {
+                var coche = lista[i];
+
+                tabla.innerHTML +=
+                    "<tr>" +
+                        "<td>" + coche.matricula + "</td>" +
+                        "<td>" + coche.marca + "</td>" +
+                        "<td>" + coche.modelo + "</td>" +
+                        "<td>" +
+                            '<button type="button" class="btn-secundario" onclick="eliminarVehiculo(\'' + coche.matricula + '\')">Eliminar</button>' +
+                        "</td>" +
+                    "</tr>";
+
+                var opt = document.createElement("option");
+                opt.value = coche.matricula;
+                opt.innerHTML = coche.matricula + " - " + coche.marca + " " + coche.modelo;
+                select.appendChild(opt);
+            }
+        });
+}
+
+// 2. Registrar un nuevo vehículo
+function guardarVehiculo() {
+    var datos = {
+        matricula: document.getElementById("matricula").value,
+        marca: document.getElementById("marca").value,
+        modelo: document.getElementById("modelo").value
+    };
+
+    fetch("../backend/api/api_vehiculos.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(datos)
+    })
+    .then((response) => response.json())
+    .catch((error) => console.error("Error:", error))
+    .then(function (respuesta) {
+        if (!respuesta) return;
+
+        if (respuesta.exito) {
+            document.getElementById("form-vehiculo").reset();
+            cargarVehiculos();
+        } else {
+            alert("Error: " + respuesta.mensaje);
         }
+    });
+}
+
+// 3. Eliminar un vehículo
+function eliminarVehiculo(matricula) {
+    if (!confirm("¿Seguro que quieres eliminar el vehículo " + matricula + "?")) {
+        return;
     }
 
-    // 2. Registrar un nuevo vehículo (POST)
-    if (formVehiculo) {
-        formVehiculo.addEventListener("submit", async (e) => {
-            e.preventDefault();
+    var datos = {
+        matricula: matricula
+    };
 
-            const datosVehiculo = {
-                matricula: document.getElementById("matricula").value,
-                marca: document.getElementById("marca").value,
-                modelo: document.getElementById("modelo").value
-            };
+    fetch("../backend/api/api_vehiculos.php", {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(datos)
+    })
+    .then((response) => response.json())
+    .catch((error) => console.error("Error:", error))
+    .then(function (respuesta) {
+        if (!respuesta) return;
 
-            try {
-                const peticion = await fetch("../backend/api/api_vehiculos.php", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(datosVehiculo)
-                });
+        if (respuesta.exito) {
+            cargarVehiculos();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    });
+}
 
-                const respuesta = await peticion.json();
+// 4. Cargar citas del cliente en la segunda tabla
+function cargarCitas() {
+    fetch("../backend/api/api_citas.php")
+        .then((response) => response.json())
+        .catch((error) => console.error("Error:", error))
+        .then(function (respuesta) {
+            if (!respuesta) return;
 
-                if (respuesta.exito) {
-                    formVehiculo.reset();
-                    cargarVehiculos();
-                } else {
-                    alert("Error: " + respuesta.mensaje);
-                }
-            } catch (error) {
-                console.error("Fallo al registrar vehículo:", error);
+            if (!respuesta.exito) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            var tabla = document.getElementById("tabla-citas");
+            tabla.innerHTML = "";
+
+            var lista = respuesta.citas;
+
+            if (lista.length === 0) {
+                tabla.innerHTML = '<tr><td colspan="4">Aún no tienes citas solicitadas.</td></tr>';
+                return;
+            }
+
+            for (var i = 0; i < lista.length; i++) {
+                var cita = lista[i];
+
+                tabla.innerHTML +=
+                    "<tr>" +
+                        "<td>#" + cita.id_cita + "</td>" +
+                        "<td>" + cita.vehiculo + "</td>" +
+                        "<td>" + cita.fecha_hora + "</td>" +
+                        "<td>" + cita.estado + "</td>" +
+                    "</tr>";
             }
         });
-    }
+}
 
-    // 3. Eliminar un vehículo al pulsar su botón (DELETE)
-    if (tablaVehiculos) {
-        tablaVehiculos.addEventListener("click", async (e) => {
-            if (e.target.classList.contains("btn-eliminar")) {
-                const matricula = e.target.dataset.matricula;
+// 5. Solicitar una nueva cita al taller
+function solicitarCita() {
+    var datos = {
+        matricula: document.getElementById("select-matricula").value,
+        fecha_hora: document.getElementById("fecha_hora").value
+    };
 
-                if (!confirm(`¿Seguro que quieres eliminar el vehículo ${matricula}?`)) {
-                    return;
-                }
+    fetch("../backend/api/api_citas.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(datos)
+    })
+    .then((response) => response.json())
+    .catch((error) => console.error("Error:", error))
+    .then(function (respuesta) {
+        if (!respuesta) return;
 
-                try {
-                    const peticion = await fetch("../backend/api/api_vehiculos.php", {
-                        method: "DELETE",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ matricula })
-                    });
-
-                    const respuesta = await peticion.json();
-
-                    if (respuesta.exito) {
-                        cargarVehiculos();
-                    } else {
-                        alert("Error: " + respuesta.mensaje);
-                    }
-                } catch (error) {
-                    console.error("Fallo al eliminar vehículo:", error);
-                }
-            }
-        });
-    }
-
-    // Ejecutar carga inicial al entrar al panel
-    cargarVehiculos();
-});
+        if (respuesta.exito) {
+            alert("Cita solicitada correctamente.");
+            document.getElementById("form-cita").reset();
+            cargarCitas();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    });
+}

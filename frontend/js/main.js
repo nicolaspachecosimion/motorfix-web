@@ -1,87 +1,67 @@
-document.addEventListener("DOMContentLoaded", () => {
-    // Seleccionamos el formulario de registro por su ID
-    const formRegistro = document.getElementById("form-registro");
+// Función que se ejecuta al pulsar el botón "Crear Cuenta" en registro.html
+function registrarCliente() {
+    // 1. Recogemos los valores de los inputs por su ID
+    var datos = {
+        nombre: document.getElementById("nombre").value,
+        dni: document.getElementById("dni").value,
+        telefono: document.getElementById("telefono").value,
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value
+    };
 
-    if (formRegistro) {
-        formRegistro.addEventListener("submit", async (e) => {
-            e.preventDefault(); // Evita que la página web recargue por defecto
+    // 2. Enviamos la petición AJAX con fetch() al servicio web PHP
+    fetch("../backend/api/registro.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(datos) // Convertimos el objeto JS a texto JSON
+    })
+    .then((response) => response.json()) // Primer then: pasamos la respuesta a objeto JSON
+    .catch((error) => console.error("Error:", error)) // Si falla la red, entra aquí
+    .then(function (respuesta) { // Segundo then: trabajamos con los datos devueltos por PHP
+        if (!respuesta) return;
 
-            // Recogemos los valores exactos que el usuario ha escrito en los inputs
-            const datosUsuario = {
-                nombre: document.getElementById("nombre").value,
-                dni: document.getElementById("dni").value,
-                telefono: document.getElementById("telefono").value,
-                email: document.getElementById("email").value,
-                password: document.getElementById("password").value
-            };
+        if (respuesta.exito) {
+            alert("¡Cuenta creada correctamente!");
+            window.location.href = "login.html";
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    });
+}
 
-            try {
-                // Hacemos la petición HTTP al endpoint
-                const peticion = await fetch("../backend/api/registro.php", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(datosUsuario)
-                });
+// Función que se ejecuta al pulsar el botón "Acceder al Taller" en login.html
+function iniciarSesion() {
+    var datos = {
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value
+    };
 
-                // Recibimos y leemos la respuesta del backend
-                const respuesta = await peticion.json();
+    fetch("../backend/api/login.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(datos)
+    })
+    .then((response) => response.json())
+    .catch((error) => console.error("Error:", error))
+    .then(function (respuesta) {
+        if (!respuesta) return;
 
-                if (respuesta.exito) {
-                    alert("¡Cuenta creada correctamente! Redirigiendo al Login...");
-                    window.location.href = "login.html"; // Redirigimos al usuario para que entre
-                } else {
-                    alert("Error en el registro: " + respuesta.mensaje);
-                }
-            } catch (error) {
-                console.error("Fallo de conexión:", error);
-                alert("Error crítico al intentar conectar con el servidor.");
+        if (respuesta.exito) {
+            // Guardamos el rol en localStorage (almacenamiento local del navegador)
+            localStorage.setItem("rol", respuesta.rol);
+            alert("¡Bienvenido a MotorFix!");
+
+            if (respuesta.rol === "admin") {
+                window.location.href = "panel_admin.html";
+            } else {
+                window.location.href = "panel_cliente.html";
             }
-        });
-    }
-    // Seleccionamos el formulario de login por su ID
-    const formLogin = document.getElementById("form-login");
-
-    if (formLogin) {
-        formLogin.addEventListener("submit", async (e) => {
-            e.preventDefault(); 
-
-            const datosLogin = {
-                email: document.getElementById("email").value,
-                password: document.getElementById("password").value
-            };
-
-            try {
-                const peticion = await fetch("../backend/api/login.php", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(datosLogin)
-                });
-
-                const respuesta = await peticion.json();
-
-                if (respuesta.exito) {
-                    // Guardamos el rol en el navegador para usarlo en la interfaz
-                    localStorage.setItem("rol", respuesta.rol);
-                    
-                    alert("¡Bienvenido a MotorFix!");
-                    
-                    // Redirección dinámica según si es el admin o un cliente normal
-                    if (respuesta.rol === 'admin') {
-                        window.location.href = "panel_admin.html";
-                    } else {
-                        window.location.href = "panel_cliente.html";
-                    }
-                } else {
-                    alert("Error: " + respuesta.mensaje);
-                }
-            } catch (error) {
-                console.error("Fallo de conexión:", error);
-                alert("Error crítico al intentar conectar con el servidor.");
-            }
-        });
-    }
-});
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    });
+}

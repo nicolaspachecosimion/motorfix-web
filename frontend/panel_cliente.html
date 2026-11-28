@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/panel.css">
     <script src="js/panel_cliente.js" defer></script>
 </head>
-<body class="pantalla-panel">
+<body class="pantalla-panel" onload="cargarVehiculos()">
     <header class="navbar-panel">
         <div class="navbar-marca">
             <h1>Motor<span>Fix</span></h1>
@@ -37,7 +37,7 @@
                     <label for="modelo">Modelo:</label>
                     <input type="text" id="modelo" name="modelo" placeholder="Ej. Ibiza" required>
                 </div>
-                <button type="submit" class="btn-primario">Añadir Vehículo</button>
+                <button type="button" class="btn-primario" onclick="guardarVehiculo()">Añadir Vehículo</button>
             </form>
 
             <div class="tabla-responsive">
