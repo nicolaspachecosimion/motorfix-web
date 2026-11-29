@@ -37,6 +37,13 @@ class Cita {
         return $stmt->execute([$this->estado, $this->id_cita]);
     }
 
+    public function actualizarCita() {
+        $conexion = Conexion::getInstancia();
+        $sql = "UPDATE Cita SET matricula = ?, fecha_hora = ? WHERE id_cita = ?";
+        $stmt = $conexion->prepare($sql);
+        return $stmt->execute([$this->matricula, $this->fecha_hora, $this->id_cita]);
+    }
+
     public function borrar() {
         $conexion = Conexion::getInstancia();
         $sql = "DELETE FROM Cita WHERE id_cita = ?";

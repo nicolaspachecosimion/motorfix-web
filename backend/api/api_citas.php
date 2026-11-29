@@ -1,5 +1,4 @@
 <?php
-// backend/api/api_citas.php
 header("Content-Type: application/json");
 session_start();
 
@@ -8,7 +7,6 @@ require_once '../model/Cliente.php';
 require_once '../model/Vehiculo.php';
 require_once '../model/Cita.php';
 
-// 1. Verificar que el usuario tiene sesión activa
 if (!isset($_SESSION['id_usuario'])) {
     http_response_code(401);
     echo json_encode(["exito" => false, "mensaje" => "Sesión no iniciada."]);
@@ -28,7 +26,6 @@ try {
     $vehiculosCliente = Vehiculo::listarPorCliente($dniCliente);
     $metodo = $_SERVER['REQUEST_METHOD'];
 
-    // 2. LISTAR CITAS DEL CLIENTE (GET)
     if ($metodo === 'GET') {
         $resultado = [];
 
@@ -49,18 +46,15 @@ try {
         echo json_encode(["exito" => true, "citas" => $resultado]);
     }
 
-    // 3. SOLICITAR NUEVA CITA (POST)
     elseif ($metodo === 'POST') {
         $datos = json_decode(file_get_contents("php://input"), true);
 
         if (!$datos || empty($datos['matricula']) || empty($datos['fecha_hora'])) {
-            echo json_encode(["exito" => false, "mensaje" => "Debes seleccionar un vehículo y una fecha y hora."]);
+            echo json_encode(["exito" => false, "mensaje" => "Debes seleccionar un vehículo, una fecha y una hora."]);
             exit;
         }
 
         $matriculaSeleccionada = strtoupper(trim($datos['matricula']));
-
-        // Comprobar que la matrícula pertenece al cliente logueado
         $esSuVehiculo = false;
         foreach ($vehiculosCliente as $v) {
             if ($v->getMatricula() === $matriculaSeleccionada) {
@@ -74,7 +68,6 @@ try {
             exit;
         }
 
-        // Convertimos la 'T' del input datetime-local a espacio para MySQL
         $fechaFormateada = str_replace("T", " ", trim($datos['fecha_hora']));
 
         $cita = new Cita();
@@ -84,6 +77,40 @@ try {
 
         $cita->crear();
         echo json_encode(["exito" => true, "mensaje" => "Cita solicitada correctamente."]);
+    }
+
+    elseif ($metodo === 'PUT') {
+        $datos = json_decode(file_get_contents("php://input"), true);
+
+        if (!$datos || empty($datos['id_cita']) || empty($datos['matricula']) || empty($datos['fecha_hora'])) {
+            echo json_encode(["exito" => false, "mensaje" => "Faltan datos para modificar la cita."]);
+            exit;
+        }
+
+        $fechaFormateada = str_replace("T", " ", trim($datos['fecha_hora']));
+
+        $cita = new Cita();
+        $cita->setIdCita($datos['id_cita']);
+        $cita->setMatricula(strtoupper(trim($datos['matricula'])));
+        $cita->setFechaHora($fechaFormateada);
+
+        $cita->actualizarCita();
+        echo json_encode(["exito" => true, "mensaje" => "Cita modificada correctamente."]);
+    }
+
+    elseif ($metodo === 'DELETE') {
+        $datos = json_decode(file_get_contents("php://input"), true);
+
+        if (!$datos || empty($datos['id_cita'])) {
+            echo json_encode(["exito" => false, "mensaje" => "Falta el ID de la cita."]);
+            exit;
+        }
+
+        $cita = new Cita();
+        $cita->setIdCita($datos['id_cita']);
+        $cita->borrar();
+
+        echo json_encode(["exito" => true, "mensaje" => "Cita cancelada correctamente."]);
     }
 
 } catch (Exception $e) {

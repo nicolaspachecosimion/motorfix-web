@@ -8,14 +8,14 @@
     <link rel="stylesheet" href="css/panel.css">
     <script src="js/panel_cliente.js" defer></script>
 </head>
-<body class="pantalla-panel" onload="cargarVehiculos()">
+<body class="pantalla-panel" onload="iniciarPanel()">
     <header class="navbar-panel">
         <div class="navbar-marca">
             <h1>Motor<span>Fix</span></h1>
         </div>
         <div class="navbar-usuario">
             <span id="saludo-cliente">Panel de Cliente</span>
-            <button type="button" id="btn-logout" class="btn-secundario">Cerrar Sesión</button>
+            <button type="button" id="btn-logout" class="btn-secundario" onclick="cerrarSesion()">Cerrar Sesión</button>
         </div>
     </header>
 
@@ -37,8 +37,13 @@
                     <label for="modelo">Modelo:</label>
                     <input type="text" id="modelo" name="modelo" placeholder="Ej. Ibiza" required>
                 </div>
-                <button type="button" class="btn-primario" onclick="guardarVehiculo()">Añadir Vehículo</button>
+                <button type="button" id="btn-guardar-vehiculo" class="btn-primario" onclick="guardarVehiculo()">Añadir Vehículo</button>
+                <button type="button" id="btn-cancelar-vehiculo" class="btn-secundario oculto" onclick="cancelarEdicionVehiculo()">Cancelar</button>
             </form>
+
+            <div class="barra-herramientas-tabla">
+                <input type="text" id="buscador-vehiculos" class="input-buscador" placeholder="Buscar por matrícula, marca o modelo..." oninput="filtrarVehiculos()">
+            </div>
 
             <div class="tabla-responsive">
                 <table class="tabla-datos">
@@ -54,6 +59,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <div id="paginacion-vehiculos" class="paginacion-contenedor"></div>
         </section>
 
         <!-- Gestión de Citas -->
@@ -68,11 +75,30 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="fecha_hora">Fecha y Hora:</label>
-                    <input type="datetime-local" id="fecha_hora" name="fecha_hora" required>
+                    <label for="fecha_cita">Día:</label>
+                    <input type="date" id="fecha_cita" name="fecha_cita" required>
                 </div>
-                <button type="submit" class="btn-primario">Solicitar Cita</button>
+                <div class="form-group">
+                    <label for="hora_cita">Hora:</label>
+                    <select id="hora_cita" name="hora_cita" required>
+                        <option value="">Hora...</option>
+                        <option value="09:00">09:00</option>
+                        <option value="10:00">10:00</option>
+                        <option value="11:00">11:00</option>
+                        <option value="12:00">12:00</option>
+                        <option value="13:00">13:00</option>
+                        <option value="16:00">16:00</option>
+                        <option value="17:00">17:00</option>
+                        <option value="18:00">18:00</option>
+                        <option value="19:00">19:00</option>
+                    </select>
+                </div>
+                <button type="button" id="btn-guardar-cita" class="btn-primario" onclick="solicitarCita()">Solicitar Cita</button>
             </form>
+
+            <div class="barra-herramientas-tabla">
+                <input type="text" id="buscador-citas" class="input-buscador" placeholder="Buscar cita por vehículo, fecha o estado..." oninput="filtrarCitas()">
+            </div>
 
             <div class="tabla-responsive">
                 <table class="tabla-datos">
@@ -82,12 +108,15 @@
                             <th>Vehículo</th>
                             <th>Fecha y Hora</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tabla-citas">
                     </tbody>
                 </table>
             </div>
+
+            <div id="paginacion-citas" class="paginacion-contenedor"></div>
         </section>
     </main>
 </body>

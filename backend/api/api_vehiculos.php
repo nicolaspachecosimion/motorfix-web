@@ -6,7 +6,6 @@ require_once '../model/Conexion.php';
 require_once '../model/Cliente.php';
 require_once '../model/Vehiculo.php';
 
-// 1. Verificar que el usuario tiene sesión activa
 if (!isset($_SESSION['id_usuario'])) {
     http_response_code(401);
     echo json_encode(["exito" => false, "mensaje" => "Sesión no iniciada."]);
@@ -25,7 +24,6 @@ try {
     $dniCliente = $cliente->getDni();
     $metodo = $_SERVER['REQUEST_METHOD'];
 
-    // 2. Listar vehículos del cliente (GET)
     if ($metodo === 'GET') {
         $vehiculos = Vehiculo::listarPorCliente($dniCliente);
         $resultado = [];
@@ -41,7 +39,6 @@ try {
         echo json_encode(["exito" => true, "vehiculos" => $resultado]);
     }
 
-    // 3. Registrar nuevo vehículo (POST)
     elseif ($metodo === 'POST') {
         $datos = json_decode(file_get_contents("php://input"), true);
 
@@ -60,7 +57,24 @@ try {
         echo json_encode(["exito" => true, "mensaje" => "Vehículo registrado correctamente."]);
     }
 
-    // 4. Eliminar vehículo (DELETE)
+    elseif ($metodo === 'PUT') {
+        $datos = json_decode(file_get_contents("php://input"), true);
+
+        if (!$datos || empty($datos['matricula']) || empty($datos['marca']) || empty($datos['modelo'])) {
+            echo json_encode(["exito" => false, "mensaje" => "Matrícula, marca y modelo son obligatorios para modificar."]);
+            exit;
+        }
+
+        $vehiculo = new Vehiculo();
+        $vehiculo->setMatricula(strtoupper(trim($datos['matricula'])));
+        $vehiculo->setMarca(trim($datos['marca']));
+        $vehiculo->setModelo(trim($datos['modelo']));
+        $vehiculo->setDniCliente($dniCliente);
+
+        $vehiculo->actualizar();
+        echo json_encode(["exito" => true, "mensaje" => "Vehículo modificado correctamente."]);
+    }
+
     elseif ($metodo === 'DELETE') {
         $datos = json_decode(file_get_contents("php://input"), true);
 
@@ -77,7 +91,6 @@ try {
     }
 
 } catch (PDOException $e) {
-    // Código 23000 indica clave primaria duplicada (matrícula ya existente)
     if ($e->getCode() == 23000) {
         echo json_encode(["exito" => false, "mensaje" => "Esa matrícula ya está registrada en el sistema."]);
     } else {
