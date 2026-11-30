@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotorFix - Panel de Administración</title>
+    <link rel="stylesheet" href="css/global.css?v=3">
+    <link rel="stylesheet" href="css/panel.css?v=3">
+    <script src="js/panel_admin.js?v=3" defer></script>
+</head>
+<body class="pantalla-panel" onload="iniciarPanelAdmin()">
+    <header class="navbar-panel">
+        <div class="navbar-marca">
+            <h1>Motor<span>Fix</span></h1>
+        </div>
+        <div class="navbar-usuario">
+            <span id="saludo-admin">Panel de Administrador</span>
+            <button type="button" id="btn-logout" class="btn-secundario" onclick="cerrarSesion()">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <main class="contenedor-panel">
+        <!-- VEHÍCULOS DE CLIENTES -->
+        <section class="tarjeta-seccion">
+            <h2>Vehículos Registrados de Clientes</h2>
+
+            <!-- Formulario de edición de vehículo -->
+            <form id="form-editar-vehiculo-admin" class="form-inline oculto">
+                <div class="form-group">
+                    <label for="admin-veh-matricula">Matrícula:</label>
+                    <input type="text" id="admin-veh-matricula" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="admin-veh-dni">DNI Propietario:</label>
+                    <input type="text" id="admin-veh-dni" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-veh-marca">Marca:</label>
+                    <input type="text" id="admin-veh-marca" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-veh-modelo">Modelo:</label>
+                    <input type="text" id="admin-veh-modelo" required>
+                </div>
+                <button type="button" class="btn-primario" onclick="guardarCambiosVehiculoAdmin()">Guardar Cambios</button>
+                <button type="button" class="btn-secundario" onclick="cancelarEdicionVehiculoAdmin()">Cancelar</button>
+            </form>
+
+            <div class="barra-herramientas-tabla">
+                <input type="text" id="buscador-admin-vehiculos" class="input-buscador" placeholder="Buscar por matrícula, DNI, cliente, marca o modelo..." oninput="filtrarVehiculosAdmin()">
+            </div>
+
+            <div class="tabla-responsive">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Matrícula</th>
+                            <th>DNI Cliente</th>
+                            <th>Propietario</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-admin-vehiculos">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="paginacion-admin-vehiculos" class="paginacion-contenedor"></div>
+        </section>
+
+        <!-- CITAS DEL TALLER -->
+        <section class="tarjeta-seccion">
+            <h2>Agenda Global de Citas del Taller</h2>
+
+            <form id="form-editar-cita" class="form-inline oculto">
+                <div class="form-group">
+                    <label for="admin-id-cita">ID Cita:</label>
+                    <input type="text" id="admin-id-cita" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="admin-matricula">Matrícula:</label>
+                    <input type="text" id="admin-matricula" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="admin-fecha">Día:</label>
+                    <input type="date" id="admin-fecha" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-hora">Hora:</label>
+                    <select id="admin-hora" required>
+                        <option value="09:00">09:00</option>
+                        <option value="10:00">10:00</option>
+                        <option value="11:00">11:00</option>
+                        <option value="12:00">12:00</option>
+                        <option value="13:00">13:00</option>
+                        <option value="16:00">16:00</option>
+                        <option value="17:00">17:00</option>
+                        <option value="18:00">18:00</option>
+                        <option value="19:00">19:00</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="admin-estado">Estado:</label>
+                    <select id="admin-estado" required>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="confirmada">Confirmada</option>
+                        <option value="completada">Completada</option>
+                        <option value="cancelada">Cancelada</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-primario" onclick="guardarCambiosCita()">Guardar Cambios</button>
+                <button type="button" class="btn-secundario" onclick="cancelarEdicionAdmin()">Cancelar</button>
+            </form>
+
+            <!-- Barra de herramientas: Ordenar + Filtrar por DNI + Buscador general -->
+            <div class="barra-herramientas-tabla">
+                <select id="orden-admin-citas" class="select-orden" onchange="filtrarCitasAdmin()">
+                    <option value="anadido">Ordenar por: Orden de añadido</option>
+                    <option value="fecha">Ordenar por: Fecha y hora</option>
+                    <option value="matricula">Ordenar por: Matrícula</option>
+                </select>
+                <input type="text" id="filtro-dni-citas" class="input-buscador" placeholder="Filtrar por DNI cliente..." oninput="filtrarCitasAdmin()">
+                <input type="text" id="buscador-admin-citas" class="input-buscador" placeholder="Buscar por ID, matrícula, fecha o estado..." oninput="filtrarCitasAdmin()">
+            </div>
+
+            <div class="tabla-responsive">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>ID Cita</th>
+                            <th>DNI Cliente</th>
+                            <th>Matrícula</th>
+                            <th>Fecha y Hora</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-admin-citas">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="paginacion-admin-citas" class="paginacion-contenedor"></div>
+        </section>
+    </main>
+</body>
+</html>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotorFix - Área de Cliente</title>
     <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/panel.css">
+    <link rel="stylesheet" href="css/panel.css?v=3">
     <script src="js/panel_cliente.js" defer></script>
 </head>
 <body class="pantalla-panel" onload="iniciarPanel()">
@@ -97,6 +97,10 @@
             </form>
 
             <div class="barra-herramientas-tabla">
+                <select id="orden-citas" class="select-orden" onchange="filtrarCitas()">
+                    <option value="anadido">Ordenar por: Orden de añadido</option>
+                    <option value="vehiculo">Ordenar por: Vehículo</option>
+                </select>
                 <input type="text" id="buscador-citas" class="input-buscador" placeholder="Buscar cita por vehículo, fecha o estado..." oninput="filtrarCitas()">
             </div>
 

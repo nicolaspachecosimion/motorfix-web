@@ -198,3 +198,24 @@
     display: flex;
     gap: 8px;
 }
+
+.barra-herramientas-tabla {
+    margin: 16px 0 12px 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.select-orden {
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid #32323c;
+    background-color: #1b1b20;
+    color: #fff;
+    font-size: 0.9rem;
+}
+
+.select-orden:focus {
+    outline: none;
+    border-color: #e63946;
+}

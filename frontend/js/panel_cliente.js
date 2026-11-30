@@ -1,66 +1,78 @@
-const REGISTROS_POR_PAGINA = 10;
+var REGISTROS_POR_PAGINA = 5;
 
-// Estado en memoria para buscador, paginación y edición
-let todosVehiculos = [];
-let vehiculosFiltrados = [];
-let paginaVehiculos = 1;
-let matriculaEnEdicion = null;
+// Variables globales para guardar las listas en memoria
+var todosVehiculos = [];
+var vehiculosFiltrados = [];
+var paginaVehiculos = 1;
+var matriculaEnEdicion = null;
 
-let todasCitas = [];
-let citasFiltradas = [];
-let paginaCitas = 1;
+var todasCitas = [];
+var citasFiltradas = [];
+var paginaCitas = 1;
 
 function iniciarPanel() {
-    const hoy = new Date().toISOString().split("T")[0];
+    // Bloquear fechas anteriores a hoy en el calendario
+    var hoy = new Date().toISOString().split("T")[0];
     document.getElementById("fecha_cita").setAttribute("min", hoy);
 
     cargarVehiculos();
     cargarCitas();
 }
 
-// VEHÍCULOS 
+// GESTIÓN DE VEHÍCULOS
 
-function cargarVehiculos() {
-    fetch("../backend/api/api_vehiculos.php")
-        .then(res => res.json())
-        .then(respuesta => {
-            if (!respuesta || !respuesta.exito) {
-                window.location.href = "login.html";
-                return;
-            }
+async function cargarVehiculos() {
+    try {
+        var response = await fetch("../backend/api/api_vehiculos.php");
+        var respuesta = await response.json();
 
-            todosVehiculos = respuesta.vehiculos;
-            actualizarSelectVehiculos();
-            filtrarVehiculos();
-        })
-        .catch(error => console.error("Error:", error));
+        if (!respuesta || !respuesta.exito) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        todosVehiculos = respuesta.vehiculos;
+        actualizarSelectVehiculos();
+        filtrarVehiculos();
+    } catch (error) {
+        console.error("Error:", error);
+    }
 }
 
 function actualizarSelectVehiculos() {
-    const select = document.getElementById("select-matricula");
+    var select = document.getElementById("select-matricula");
     select.innerHTML = '<option value="">Selecciona un vehículo...</option>';
 
-    todosVehiculos.forEach(coche => {
-        const opt = document.createElement("option");
+    for (var i = 0; i < todosVehiculos.length; i++) {
+        var coche = todosVehiculos[i];
+        var opt = document.createElement("option");
         opt.value = coche.matricula;
-        opt.textContent = `${coche.matricula} - ${coche.marca} ${coche.modelo}`;
+        opt.textContent = coche.matricula + " - " + coche.marca + " " + coche.modelo;
         select.appendChild(opt);
-    });
+    }
 }
 
 function filtrarVehiculos() {
-    const texto = document.getElementById("buscador-vehiculos").value.toLowerCase().trim();
-    vehiculosFiltrados = todosVehiculos.filter(v =>
-        v.matricula.toLowerCase().includes(texto) ||
-        v.marca.toLowerCase().includes(texto) ||
-        v.modelo.toLowerCase().includes(texto)
-    );
+    var texto = document.getElementById("buscador-vehiculos").value.toLowerCase().trim();
+    vehiculosFiltrados = [];
+
+    for (var i = 0; i < todosVehiculos.length; i++) {
+        var v = todosVehiculos[i];
+        var coincideMatricula = v.matricula.toLowerCase().indexOf(texto) !== -1;
+        var coincideMarca = v.marca.toLowerCase().indexOf(texto) !== -1;
+        var coincideModelo = v.modelo.toLowerCase().indexOf(texto) !== -1;
+
+        if (coincideMatricula || coincideMarca || coincideModelo) {
+            vehiculosFiltrados.push(v);
+        }
+    }
+
     paginaVehiculos = 1;
-    renderizarTablaVehiculos();
+    mostrarTablaVehiculos();
 }
 
-function renderizarTablaVehiculos() {
-    const tabla = document.getElementById("tabla-vehiculos");
+function mostrarTablaVehiculos() {
+    var tabla = document.getElementById("tabla-vehiculos");
     tabla.innerHTML = "";
 
     if (vehiculosFiltrados.length === 0) {
@@ -69,40 +81,64 @@ function renderizarTablaVehiculos() {
         return;
     }
 
-    const inicio = (paginaVehiculos - 1) * REGISTROS_POR_PAGINA;
-    const fin = inicio + REGISTROS_POR_PAGINA;
-    const paginaActual = vehiculosFiltrados.slice(inicio, fin);
+    var inicio = (paginaVehiculos - 1) * REGISTROS_POR_PAGINA;
+    var fin = inicio + REGISTROS_POR_PAGINA;
+    if (fin > vehiculosFiltrados.length) {
+        fin = vehiculosFiltrados.length;
+    }
 
-    paginaActual.forEach(coche => {
-        tabla.innerHTML += `
-            <tr>
-                <td>${coche.matricula}</td>
-                <td>${coche.marca}</td>
-                <td>${coche.modelo}</td>
-                <td class="acciones-celda">
-                    <button type="button" class="btn-secundario" onclick="prepararEdicionVehiculo('${coche.matricula}', '${coche.marca}', '${coche.modelo}')">Modificar</button>
-                    <button type="button" class="btn-secundario" onclick="eliminarVehiculo('${coche.matricula}')">Eliminar</button>
-                </td>
-            </tr>
-        `;
-    });
+    for (var i = inicio; i < fin; i++) {
+        var coche = vehiculosFiltrados[i];
+        tabla.innerHTML +=
+            "<tr>" +
+                "<td>" + coche.matricula + "</td>" +
+                "<td>" + coche.marca + "</td>" +
+                "<td>" + coche.modelo + "</td>" +
+                '<td class="acciones-celda">' +
+                    '<button type="button" class="btn-secundario" onclick="prepararEdicionVehiculo(\'' + coche.matricula + '\', \'' + coche.marca + '\', \'' + coche.modelo + '\')">Modificar</button>' +
+                    '<button type="button" class="btn-secundario" onclick="eliminarVehiculo(\'' + coche.matricula + '\')">Eliminar</button>' +
+                "</td>" +
+            "</tr>";
+    }
 
-    renderizarPaginacion(
-        "paginacion-vehiculos",
-        vehiculosFiltrados.length,
-        paginaVehiculos,
-        (nuevaPagina) => {
-            paginaVehiculos = nuevaPagina;
-            renderizarTablaVehiculos();
-        }
-    );
+    mostrarPaginacionVehiculos();
+}
+
+function mostrarPaginacionVehiculos() {
+    var contenedor = document.getElementById("paginacion-vehiculos");
+    var totalPaginas = Math.ceil(vehiculosFiltrados.length / REGISTROS_POR_PAGINA);
+
+    if (totalPaginas <= 1) {
+        contenedor.innerHTML = "";
+        return;
+    }
+
+    var deshabilitarAnterior = "";
+    if (paginaVehiculos === 1) {
+        deshabilitarAnterior = "disabled";
+    }
+
+    var deshabilitarSiguiente = "";
+    if (paginaVehiculos === totalPaginas) {
+        deshabilitarSiguiente = "disabled";
+    }
+
+    contenedor.innerHTML =
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculos(' + (paginaVehiculos - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
+        '<span>Página ' + paginaVehiculos + ' de ' + totalPaginas + '</span>' +
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculos(' + (paginaVehiculos + 1) + ')" ' + deshabilitarSiguiente + '>Siguiente</button>';
+}
+
+function cambiarPaginaVehiculos(nuevaPagina) {
+    paginaVehiculos = nuevaPagina;
+    mostrarTablaVehiculos();
 }
 
 function prepararEdicionVehiculo(matricula, marca, modelo) {
     matriculaEnEdicion = matricula;
-    const inputMatricula = document.getElementById("matricula");
+    var inputMatricula = document.getElementById("matricula");
     inputMatricula.value = matricula;
-    inputMatricula.disabled = true; // La matrícula es clave primaria
+    inputMatricula.disabled = true;
 
     document.getElementById("marca").value = marca;
     document.getElementById("modelo").value = modelo;
@@ -119,22 +155,27 @@ function cancelarEdicionVehiculo() {
     document.getElementById("btn-cancelar-vehiculo").classList.add("oculto");
 }
 
-function guardarVehiculo() {
-    const datos = {
+async function guardarVehiculo() {
+    var datos = {
         matricula: document.getElementById("matricula").value,
         marca: document.getElementById("marca").value,
         modelo: document.getElementById("modelo").value
     };
 
-    const metodo = matriculaEnEdicion ? "PUT" : "POST";
+    var metodo = "POST";
+    if (matriculaEnEdicion !== null) {
+        metodo = "PUT";
+    }
 
-    fetch("../backend/api/api_vehiculos.php", {
-        method: metodo,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(datos)
-    })
-    .then(res => res.json())
-    .then(respuesta => {
+    try {
+        var response = await fetch("../backend/api/api_vehiculos.php", {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(datos)
+        });
+
+        var respuesta = await response.json();
+
         if (respuesta.exito) {
             cancelarEdicionVehiculo();
             cargarVehiculos();
@@ -142,57 +183,101 @@ function guardarVehiculo() {
         } else {
             alert("Error: " + respuesta.mensaje);
         }
-    })
-    .catch(error => console.error("Error:", error));
+    } catch (error) {
+        console.error("Error:", error);
+    }
 }
 
-function eliminarVehiculo(matricula) {
-    if (!confirm(`¿Seguro que quieres eliminar el vehículo ${matricula}?`)) return;
+async function eliminarVehiculo(matricula) {
+    if (!confirm("¿Seguro que quieres eliminar el vehículo " + matricula + "?")) {
+        return;
+    }
 
-    fetch("../backend/api/api_vehiculos.php", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ matricula })
-    })
-    .then(res => res.json())
-    .then(respuesta => {
+    try {
+        var response = await fetch("../backend/api/api_vehiculos.php", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ matricula: matricula })
+        });
+
+        var respuesta = await response.json();
+
         if (respuesta.exito) {
-            if (matriculaEnEdicion === matricula) cancelarEdicionVehiculo();
+            if (matriculaEnEdicion === matricula) {
+                cancelarEdicionVehiculo();
+            }
             cargarVehiculos();
         } else {
             alert("Error: " + respuesta.mensaje);
         }
-    })
-    .catch(error => console.error("Error:", error));
+    } catch (error) {
+        console.error("Error:", error);
+    }
 }
 
-// CITAS 
+// GESTIÓN DE CITAS
 
-function cargarCitas() {
-    fetch("../backend/api/api_citas.php")
-        .then(res => res.json())
-        .then(respuesta => {
-            if (!respuesta || !respuesta.exito) return;
-            todasCitas = respuesta.citas;
-            filtrarCitas();
-        })
-        .catch(error => console.error("Error:", error));
+async function cargarCitas() {
+    try {
+        var response = await fetch("../backend/api/api_citas.php");
+        var respuesta = await response.json();
+
+        if (!respuesta || !respuesta.exito) {
+            return;
+        }
+
+        todasCitas = respuesta.citas;
+        filtrarCitas();
+    } catch (error) {
+        console.error("Error:", error);
+    }
 }
 
 function filtrarCitas() {
-    const texto = document.getElementById("buscador-citas").value.toLowerCase().trim();
-    citasFiltradas = todasCitas.filter(c =>
-        c.vehiculo.toLowerCase().includes(texto) ||
-        c.fecha_hora.toLowerCase().includes(texto) ||
-        c.estado.toLowerCase().includes(texto) ||
-        String(c.id_cita).includes(texto)
-    );
+    var texto = document.getElementById("buscador-citas").value.toLowerCase().trim();
+    var criterioOrden = document.getElementById("orden-citas").value;
+    citasFiltradas = [];
+
+    for (var i = 0; i < todasCitas.length; i++) {
+        var c = todasCitas[i];
+        var coincideVehiculo = c.vehiculo.toLowerCase().indexOf(texto) !== -1;
+        var coincideFecha = c.fecha_hora.toLowerCase().indexOf(texto) !== -1;
+        var coincideEstado = c.estado.toLowerCase().indexOf(texto) !== -1;
+        var coincideId = String(c.id_cita).indexOf(texto) !== -1;
+
+        if (coincideVehiculo || coincideFecha || coincideEstado || coincideId) {
+            citasFiltradas.push(c);
+        }
+    }
+
+    for (var i = 0; i < citasFiltradas.length - 1; i++) {
+        for (var j = i + 1; j < citasFiltradas.length; j++) {
+            var debeCambiar = false;
+
+            if (criterioOrden === "anadido") {
+                if (Number(citasFiltradas[i].id_cita) > Number(citasFiltradas[j].id_cita)) {
+                    debeCambiar = true;
+                }
+            } else if (criterioOrden === "vehiculo") {
+                if (citasFiltradas[i].vehiculo.toLowerCase() > citasFiltradas[j].vehiculo.toLowerCase()) {
+                    debeCambiar = true;
+                }
+            }
+
+            if (debeCambiar) {
+                var aux = citasFiltradas[i];
+                citasFiltradas[i] = citasFiltradas[j];
+                citasFiltradas[j] = aux;
+            }
+        }
+    }
+
     paginaCitas = 1;
-    renderizarTablaCitas();
+    mostrarTablaCitas();
 }
 
-function renderizarTablaCitas() {
-    const tabla = document.getElementById("tabla-citas");
+function mostrarTablaCitas() {
+    var tabla = document.getElementById("tabla-citas");
     tabla.innerHTML = "";
 
     if (citasFiltradas.length === 0) {
@@ -201,132 +286,131 @@ function renderizarTablaCitas() {
         return;
     }
 
-    const inicio = (paginaCitas - 1) * REGISTROS_POR_PAGINA;
-    const fin = inicio + REGISTROS_POR_PAGINA;
-    const paginaActual = citasFiltradas.slice(inicio, fin);
-
-    paginaActual.forEach(cita => {
-        const esPendiente = cita.estado.toLowerCase() === "pendiente";
-        const accion = esPendiente
-            ? `<button type="button" class="btn-secundario" onclick="eliminarCita(${cita.id_cita})">Cancelar</button>`
-            : `<span>Sin acciones</span>`;
-
-        tabla.innerHTML += `
-            <tr>
-                <td>#${cita.id_cita}</td>
-                <td>${cita.vehiculo}</td>
-                <td>${cita.fecha_hora}</td>
-                <td>${cita.estado}</td>
-                <td class="acciones-celda">${accion}</td>
-            </tr>
-        `;
-    });
-
-    renderizarPaginacion(
-        "paginacion-citas",
-        citasFiltradas.length,
-        paginaCitas,
-        (nuevaPagina) => {
-            paginaCitas = nuevaPagina;
-            renderizarTablaCitas();
-        }
-    );
-}
-
-function solicitarCita() {
-    const matricula = document.getElementById("select-matricula").value;
-    const fecha = document.getElementById("fecha_cita").value;
-    const hora = document.getElementById("hora_cita").value;
-
-    if (!matricula || !fecha || !hora) {
-        alert("Selecciona vehículo, día y hora.");
-        return;
+    var inicio = (paginaCitas - 1) * REGISTROS_POR_PAGINA;
+    var fin = inicio + REGISTROS_POR_PAGINA;
+    if (fin > citasFiltradas.length) {
+        fin = citasFiltradas.length;
     }
 
-    const datos = {
-        matricula: matricula,
-        fecha_hora: `${fecha} ${hora}:00`
-    };
+    for (var i = inicio; i < fin; i++) {
+        var cita = citasFiltradas[i];
+        var botonAccion = "<span>Sin acciones</span>";
 
-    fetch("../backend/api/api_citas.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(datos)
-    })
-    .then(res => res.json())
-    .then(respuesta => {
-        if (respuesta.exito) {
-            document.getElementById("form-cita").reset();
-            cargarCitas();
-        } else {
-            alert("Error: " + respuesta.mensaje);
+        if (cita.estado.toLowerCase() === "pendiente") {
+            botonAccion = '<button type="button" class="btn-secundario" onclick="eliminarCita(' + cita.id_cita + ')">Cancelar</button>';
         }
-    })
-    .catch(error => console.error("Error:", error));
+
+        tabla.innerHTML +=
+            "<tr>" +
+                "<td>#" + cita.id_cita + "</td>" +
+                "<td>" + cita.vehiculo + "</td>" +
+                "<td>" + cita.fecha_hora + "</td>" +
+                "<td>" + cita.estado + "</td>" +
+                '<td class="acciones-celda">' + botonAccion + "</td>" +
+            "</tr>";
+    }
+
+    mostrarPaginacionCitas();
 }
 
-function eliminarCita(idCita) {
-    if (!confirm(`¿Seguro que quieres cancelar la cita #${idCita}?`)) return;
-
-    fetch("../backend/api/api_citas.php", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_cita: idCita })
-    })
-    .then(res => res.json())
-    .then(respuesta => {
-        if (respuesta.exito) {
-            cargarCitas();
-        } else {
-            alert("Error: " + respuesta.mensaje);
-        }
-    })
-    .catch(error => console.error("Error:", error));
-}
-
-// PAGINADOR
-
-function renderizarPaginacion(contenedorId, totalRegistros, paginaActual, onCambioPagina) {
-    const contenedor = document.getElementById(contenedorId);
-    const totalPaginas = Math.ceil(totalRegistros / REGISTROS_POR_PAGINA);
+function mostrarPaginacionCitas() {
+    var contenedor = document.getElementById("paginacion-citas");
+    var totalPaginas = Math.ceil(citasFiltradas.length / REGISTROS_POR_PAGINA);
 
     if (totalPaginas <= 1) {
         contenedor.innerHTML = "";
         return;
     }
 
-    contenedor.innerHTML = "";
+    var deshabilitarAnterior = "";
+    if (paginaCitas === 1) {
+        deshabilitarAnterior = "disabled";
+    }
 
-    const btnAnterior = document.createElement("button");
-    btnAnterior.type = "button";
-    btnAnterior.className = "btn-paginacion";
-    btnAnterior.textContent = "Anterior";
-    btnAnterior.disabled = paginaActual === 1;
-    btnAnterior.onclick = () => onCambioPagina(paginaActual - 1);
+    var deshabilitarSiguiente = "";
+    if (paginaCitas === totalPaginas) {
+        deshabilitarSiguiente = "disabled";
+    }
 
-    const info = document.createElement("span");
-    info.textContent = `Página ${paginaActual} de ${totalPaginas}`;
-
-    const btnSiguiente = document.createElement("button");
-    btnSiguiente.type = "button";
-    btnSiguiente.className = "btn-paginacion";
-    btnSiguiente.textContent = "Siguiente";
-    btnSiguiente.disabled = paginaActual === totalPaginas;
-    btnSiguiente.onclick = () => onCambioPagina(paginaActual + 1);
-
-    contenedor.appendChild(btnAnterior);
-    contenedor.appendChild(info);
-    contenedor.appendChild(btnSiguiente);
+    contenedor.innerHTML =
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaCitas(' + (paginaCitas - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
+        '<span>Página ' + paginaCitas + ' de ' + totalPaginas + '</span>' +
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaCitas(' + (paginaCitas + 1) + ')" ' + deshabilitarSiguiente + '>Siguiente</button>';
 }
 
-// SESIÓN 
+function cambiarPaginaCitas(nuevaPagina) {
+    paginaCitas = nuevaPagina;
+    mostrarTablaCitas();
+}
 
-function cerrarSesion() {
-    fetch("../backend/api/logout.php")
-        .then(res => res.json())
-        .then(() => {
-            localStorage.removeItem("rol");
-            window.location.href = "login.html";
-        })
-        .catch(error => console.error("Error:", error));
+async function solicitarCita() {
+    var matricula = document.getElementById("select-matricula").value;
+    var fecha = document.getElementById("fecha_cita").value;
+    var hora = document.getElementById("hora_cita").value;
+
+    if (matricula === "" || fecha === "" || hora === "") {
+        alert("Selecciona vehículo, día y hora.");
+        return;
+    }
+
+    var datos = {
+        matricula: matricula,
+        fecha_hora: fecha + " " + hora + ":00"
+    };
+
+    try {
+        var response = await fetch("../backend/api/api_citas.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(datos)
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            document.getElementById("form-cita").reset();
+            cargarCitas();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+async function eliminarCita(idCita) {
+    if (!confirm("¿Seguro que quieres cancelar la cita #" + idCita + "?")) {
+        return;
+    }
+
+    try {
+        var response = await fetch("../backend/api/api_citas.php", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id_cita: idCita })
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            cargarCitas();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+// CERRAR SESIÓN
+
+async function cerrarSesion() {
+    try {
+        var response = await fetch("../backend/api/logout.php");
+        await response.json();
+        localStorage.removeItem("rol");
+        window.location.href = "login.html";
+    } catch (error) {
+        console.error("Error:", error);
+    }
 }

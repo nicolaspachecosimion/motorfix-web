@@ -37,6 +37,13 @@ class Cita {
         return $stmt->execute([$this->estado, $this->id_cita]);
     }
 
+    public function actualizarPorAdmin() {
+        $conexion = Conexion::getInstancia();
+        $sql = "UPDATE Cita SET fecha_hora = ?, estado = ? WHERE id_cita = ?";
+        $stmt = $conexion->prepare($sql);
+        return $stmt->execute([$this->fecha_hora, $this->estado, $this->id_cita]);
+    }
+
     public function actualizarCita() {
         $conexion = Conexion::getInstancia();
         $sql = "UPDATE Cita SET matricula = ?, fecha_hora = ? WHERE id_cita = ?";
