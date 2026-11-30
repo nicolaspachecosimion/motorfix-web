@@ -42,6 +42,22 @@ class Factura {
         return $stmt->execute([$this->total, $this->id_factura]);
     }
 
+    public function recalcularTotal() {
+        $conexion = Conexion::getInstancia();
+        $sql = "SELECT SUM(cantidad * precio_unitario) AS suma FROM Linea_Factura WHERE id_factura = ?";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([$this->id_factura]);
+        $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($fila && $fila['suma'] !== null) {
+            $this->total = round($fila['suma'] * 1.21, 2);
+        } else {
+            $this->total = 0.00;
+        }
+
+        return $this->actualizarTotal();
+    }
+
     public function borrar() {
         $conexion = Conexion::getInstancia();
         $sql = "DELETE FROM Factura WHERE id_factura = ?";

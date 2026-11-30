@@ -219,3 +219,17 @@
     outline: none;
     border-color: #e63946;
 }
+
+.subtarjeta-detalle {
+    background-color: #141418;
+    border: 1px solid #32323c;
+    border-radius: 10px;
+    padding: 18px;
+    margin: 16px 0;
+}
+
+.subtarjeta-detalle h3 {
+    margin-bottom: 14px;
+    color: #fff;
+    font-size: 1.05rem;
+}

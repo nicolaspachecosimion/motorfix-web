@@ -12,18 +12,213 @@ var vehiculosAdminFiltrados = [];
 var paginaAdminVehiculos = 1;
 var matriculaVehiculoSeleccionado = null;
 
+// Variables de estado para Facturas
+var todasFacturasAdmin = [];
+var facturasAdminFiltradas = [];
+var paginaAdminFacturas = 1;
+var idFacturaEnDetalle = null;
+
 function iniciarPanelAdmin() {
     if (localStorage.getItem("rol") !== "admin") {
         window.location.href = "login.html";
         return;
     }
 
-    cargarCitasAdmin();
+    var hoy = new Date().toISOString().split("T")[0];
+    document.getElementById("factura-fecha").value = hoy;
+
     cargarVehiculosAdmin();
+    cargarCitasAdmin();
+    cargarFacturasAdmin();
 }
 
 // ==========================================
-// 1. GESTIÓN GLOBAL DE CITAS
+// 1. GESTIÓN GLOBAL DE VEHÍCULOS
+// ==========================================
+
+async function cargarVehiculosAdmin() {
+    try {
+        var response = await fetch("../backend/api/api_admin_vehiculos.php");
+        var respuesta = await response.json();
+
+        if (!respuesta || !respuesta.exito) {
+            return;
+        }
+
+        todosVehiculosAdmin = respuesta.vehiculos;
+        filtrarVehiculosAdmin();
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+function filtrarVehiculosAdmin() {
+    var texto = document.getElementById("buscador-admin-vehiculos").value.toLowerCase().trim();
+    vehiculosAdminFiltrados = [];
+
+    for (var i = 0; i < todosVehiculosAdmin.length; i++) {
+        var v = todosVehiculosAdmin[i];
+        var nombreCliente = v.nombre_cliente ? v.nombre_cliente.toLowerCase() : "";
+
+        var coincideMatricula = v.matricula.toLowerCase().indexOf(texto) !== -1;
+        var coincideDni = v.dni_cliente.toLowerCase().indexOf(texto) !== -1;
+        var coincideNombre = nombreCliente.indexOf(texto) !== -1;
+        var coincideMarca = v.marca.toLowerCase().indexOf(texto) !== -1;
+        var coincideModelo = v.modelo.toLowerCase().indexOf(texto) !== -1;
+
+        if (coincideMatricula || coincideDni || coincideNombre || coincideMarca || coincideModelo) {
+            vehiculosAdminFiltrados.push(v);
+        }
+    }
+
+    paginaAdminVehiculos = 1;
+    mostrarTablaVehiculosAdmin();
+}
+
+function mostrarTablaVehiculosAdmin() {
+    var tabla = document.getElementById("tabla-admin-vehiculos");
+    tabla.innerHTML = "";
+
+    if (vehiculosAdminFiltrados.length === 0) {
+        tabla.innerHTML = '<tr><td colspan="6">No se encontraron vehículos.</td></tr>';
+        document.getElementById("paginacion-admin-vehiculos").innerHTML = "";
+        return;
+    }
+
+    var inicio = (paginaAdminVehiculos - 1) * REGISTROS_POR_PAGINA;
+    var fin = inicio + REGISTROS_POR_PAGINA;
+    if (fin > vehiculosAdminFiltrados.length) {
+        fin = vehiculosAdminFiltrados.length;
+    }
+
+    for (var i = inicio; i < fin; i++) {
+        var v = vehiculosAdminFiltrados[i];
+        var propietario = v.nombre_cliente ? v.nombre_cliente : "Sin nombre";
+
+        tabla.innerHTML +=
+            "<tr>" +
+                "<td>" + v.matricula + "</td>" +
+                "<td>" + v.dni_cliente + "</td>" +
+                "<td>" + propietario + "</td>" +
+                "<td>" + v.marca + "</td>" +
+                "<td>" + v.modelo + "</td>" +
+                '<td class="acciones-celda">' +
+                    '<button type="button" class="btn-secundario" onclick="prepararEdicionVehiculoAdmin(\'' + v.matricula + '\', \'' + v.dni_cliente + '\', \'' + v.marca + '\', \'' + v.modelo + '\')">Modificar</button>' +
+                    '<button type="button" class="btn-secundario" onclick="eliminarVehiculoAdmin(\'' + v.matricula + '\')">Eliminar</button>' +
+                "</td>" +
+            "</tr>";
+    }
+
+    mostrarPaginacionVehiculosAdmin();
+}
+
+function mostrarPaginacionVehiculosAdmin() {
+    var contenedor = document.getElementById("paginacion-admin-vehiculos");
+    var totalPaginas = Math.ceil(vehiculosAdminFiltrados.length / REGISTROS_POR_PAGINA);
+
+    if (totalPaginas <= 1) {
+        contenedor.innerHTML = "";
+        return;
+    }
+
+    var deshabilitarAnterior = paginaAdminVehiculos === 1 ? "disabled" : "";
+    var deshabilitarSiguiente = paginaAdminVehiculos === totalPaginas ? "disabled" : "";
+
+    contenedor.innerHTML =
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculosAdmin(' + (paginaAdminVehiculos - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
+        '<span>Página ' + paginaAdminVehiculos + ' de ' + totalPaginas + '</span>' +
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculosAdmin(' + (paginaAdminVehiculos + 1) + ')" ' + deshabilitarSiguiente + '>Siguiente</button>';
+}
+
+function cambiarPaginaVehiculosAdmin(nuevaPagina) {
+    paginaAdminVehiculos = nuevaPagina;
+    mostrarTablaVehiculosAdmin();
+}
+
+function prepararEdicionVehiculoAdmin(matricula, dni, marca, modelo) {
+    matriculaVehiculoSeleccionado = matricula;
+    document.getElementById("admin-veh-matricula").value = matricula;
+    document.getElementById("admin-veh-dni").value = dni;
+    document.getElementById("admin-veh-marca").value = marca;
+    document.getElementById("admin-veh-modelo").value = modelo;
+
+    document.getElementById("form-editar-vehiculo-admin").classList.remove("oculto");
+}
+
+function cancelarEdicionVehiculoAdmin() {
+    matriculaVehiculoSeleccionado = null;
+    document.getElementById("form-editar-vehiculo-admin").reset();
+    document.getElementById("form-editar-vehiculo-admin").classList.add("oculto");
+}
+
+async function guardarCambiosVehiculoAdmin() {
+    if (matriculaVehiculoSeleccionado === null) {
+        return;
+    }
+
+    var datos = {
+        matricula: matriculaVehiculoSeleccionado,
+        dni_cliente: document.getElementById("admin-veh-dni").value,
+        marca: document.getElementById("admin-veh-marca").value,
+        modelo: document.getElementById("admin-veh-modelo").value
+    };
+
+    if (datos.dni_cliente.trim() === "" || datos.marca.trim() === "" || datos.modelo.trim() === "") {
+        alert("Todos los campos son obligatorios.");
+        return;
+    }
+
+    try {
+        var response = await fetch("../backend/api/api_admin_vehiculos.php", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(datos)
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            cancelarEdicionVehiculoAdmin();
+            cargarVehiculosAdmin();
+            cargarCitasAdmin();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+async function eliminarVehiculoAdmin(matricula) {
+    if (!confirm("¿Seguro que quieres eliminar el vehículo " + matricula + "?")) {
+        return;
+    }
+
+    try {
+        var response = await fetch("../backend/api/api_admin_vehiculos.php", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ matricula: matricula })
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            if (matriculaVehiculoSeleccionado === matricula) {
+                cancelarEdicionVehiculoAdmin();
+            }
+            cargarVehiculosAdmin();
+            cargarCitasAdmin();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+// ==========================================
+// 2. GESTIÓN GLOBAL DE CITAS
 // ==========================================
 
 async function cargarCitasAdmin() {
@@ -52,13 +247,11 @@ function filtrarCitasAdmin() {
     for (var i = 0; i < todasCitasAdmin.length; i++) {
         var c = todasCitasAdmin[i];
 
-        // Comprobar filtro específico de DNI
         var coincideDni = true;
         if (dniFiltro !== "") {
             coincideDni = c.dni_cliente.toLowerCase().indexOf(dniFiltro) !== -1;
         }
 
-        // Comprobar buscador general
         var coincideId = String(c.id_cita).indexOf(texto) !== -1;
         var coincideMatricula = c.matricula.toLowerCase().indexOf(texto) !== -1;
         var coincideFecha = c.fecha_hora.toLowerCase().indexOf(texto) !== -1;
@@ -69,7 +262,6 @@ function filtrarCitasAdmin() {
         }
     }
 
-    // Ordenar usando intercambio clásico
     for (var i = 0; i < citasAdminFiltradas.length - 1; i++) {
         for (var j = i + 1; j < citasAdminFiltradas.length; j++) {
             var debeCambiar = false;
@@ -144,15 +336,8 @@ function mostrarPaginacionAdmin() {
         return;
     }
 
-    var deshabilitarAnterior = "";
-    if (paginaAdminCitas === 1) {
-        deshabilitarAnterior = "disabled";
-    }
-
-    var deshabilitarSiguiente = "";
-    if (paginaAdminCitas === totalPaginas) {
-        deshabilitarSiguiente = "disabled";
-    }
+    var deshabilitarAnterior = paginaAdminCitas === 1 ? "disabled" : "";
+    var deshabilitarSiguiente = paginaAdminCitas === totalPaginas ? "disabled" : "";
 
     contenedor.innerHTML =
         '<button type="button" class="btn-paginacion" onclick="cambiarPaginaAdmin(' + (paginaAdminCitas - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
@@ -254,161 +439,142 @@ async function eliminarCitaAdmin(idCita) {
 }
 
 // ==========================================
-// 2. GESTIÓN GLOBAL DE VEHÍCULOS
+// 3. GESTIÓN DE FACTURAS Y LÍNEAS
 // ==========================================
 
-async function cargarVehiculosAdmin() {
+async function cargarFacturasAdmin() {
     try {
-        var response = await fetch("../backend/api/api_admin_vehiculos.php");
+        var response = await fetch("../backend/api/api_admin_facturas.php");
         var respuesta = await response.json();
 
         if (!respuesta || !respuesta.exito) {
             return;
         }
 
-        todosVehiculosAdmin = respuesta.vehiculos;
-        filtrarVehiculosAdmin();
+        todasFacturasAdmin = respuesta.facturas;
+        rellenarSelectClientesFactura(respuesta.clientes);
+        filtrarFacturasAdmin();
     } catch (error) {
         console.error("Error:", error);
     }
 }
 
-function filtrarVehiculosAdmin() {
-    var texto = document.getElementById("buscador-admin-vehiculos").value.toLowerCase().trim();
-    vehiculosAdminFiltrados = [];
+function rellenarSelectClientesFactura(clientes) {
+    var select = document.getElementById("factura-cliente");
+    select.innerHTML = '<option value="">Selecciona cliente...</option>';
 
-    for (var i = 0; i < todosVehiculosAdmin.length; i++) {
-        var v = todosVehiculosAdmin[i];
-        var nombreCliente = v.nombre_cliente ? v.nombre_cliente.toLowerCase() : "";
+    for (var i = 0; i < clientes.length; i++) {
+        var c = clientes[i];
+        var opt = document.createElement("option");
+        opt.value = c.dni;
+        opt.textContent = c.dni + " - " + c.nombre;
+        select.appendChild(opt);
+    }
+}
 
-        var coincideMatricula = v.matricula.toLowerCase().indexOf(texto) !== -1;
-        var coincideDni = v.dni_cliente.toLowerCase().indexOf(texto) !== -1;
-        var coincideNombre = nombreCliente.indexOf(texto) !== -1;
-        var coincideMarca = v.marca.toLowerCase().indexOf(texto) !== -1;
-        var coincideModelo = v.modelo.toLowerCase().indexOf(texto) !== -1;
+function filtrarFacturasAdmin() {
+    var texto = document.getElementById("buscador-admin-facturas").value.toLowerCase().trim();
+    facturasAdminFiltradas = [];
 
-        if (coincideMatricula || coincideDni || coincideNombre || coincideMarca || coincideModelo) {
-            vehiculosAdminFiltrados.push(v);
+    for (var i = 0; i < todasFacturasAdmin.length; i++) {
+        var f = todasFacturasAdmin[i];
+        var nombre = f.nombre_cliente ? f.nombre_cliente.toLowerCase() : "";
+
+        var coincideId = String(f.id_factura).indexOf(texto) !== -1;
+        var coincideDni = f.dni_cliente.toLowerCase().indexOf(texto) !== -1;
+        var coincideNombre = nombre.indexOf(texto) !== -1;
+        var coincideFecha = f.fecha.toLowerCase().indexOf(texto) !== -1;
+
+        if (coincideId || coincideDni || coincideNombre || coincideFecha) {
+            facturasAdminFiltradas.push(f);
         }
     }
 
-    paginaAdminVehiculos = 1;
-    mostrarTablaVehiculosAdmin();
+    paginaAdminFacturas = 1;
+    mostrarTablaFacturasAdmin();
 }
 
-function mostrarTablaVehiculosAdmin() {
-    var tabla = document.getElementById("tabla-admin-vehiculos");
+function mostrarTablaFacturasAdmin() {
+    var tabla = document.getElementById("tabla-admin-facturas");
     tabla.innerHTML = "";
 
-    if (vehiculosAdminFiltrados.length === 0) {
-        tabla.innerHTML = '<tr><td colspan="6">No se encontraron vehículos.</td></tr>';
-        document.getElementById("paginacion-admin-vehiculos").innerHTML = "";
+    if (facturasAdminFiltradas.length === 0) {
+        tabla.innerHTML = '<tr><td colspan="6">No hay facturas registradas.</td></tr>';
+        document.getElementById("paginacion-admin-facturas").innerHTML = "";
         return;
     }
 
-    var inicio = (paginaAdminVehiculos - 1) * REGISTROS_POR_PAGINA;
+    var inicio = (paginaAdminFacturas - 1) * REGISTROS_POR_PAGINA;
     var fin = inicio + REGISTROS_POR_PAGINA;
-    if (fin > vehiculosAdminFiltrados.length) {
-        fin = vehiculosAdminFiltrados.length;
+    if (fin > facturasAdminFiltradas.length) {
+        fin = facturasAdminFiltradas.length;
     }
 
     for (var i = inicio; i < fin; i++) {
-        var v = vehiculosAdminFiltrados[i];
-        var propietario = v.nombre_cliente ? v.nombre_cliente : "Sin nombre";
+        var f = facturasAdminFiltradas[i];
+        var cliente = f.nombre_cliente ? f.nombre_cliente : "Sin nombre";
 
         tabla.innerHTML +=
             "<tr>" +
-                "<td>" + v.matricula + "</td>" +
-                "<td>" + v.dni_cliente + "</td>" +
-                "<td>" + propietario + "</td>" +
-                "<td>" + v.marca + "</td>" +
-                "<td>" + v.modelo + "</td>" +
+                "<td>#" + f.id_factura + "</td>" +
+                "<td>" + f.dni_cliente + "</td>" +
+                "<td>" + cliente + "</td>" +
+                "<td>" + f.fecha + "</td>" +
+                "<td>" + Number(f.total).toFixed(2) + " €</td>" +
                 '<td class="acciones-celda">' +
-                    '<button type="button" class="btn-secundario" onclick="prepararEdicionVehiculoAdmin(\'' + v.matricula + '\', \'' + v.dni_cliente + '\', \'' + v.marca + '\', \'' + v.modelo + '\')">Modificar</button>' +
-                    '<button type="button" class="btn-secundario" onclick="eliminarVehiculoAdmin(\'' + v.matricula + '\')">Eliminar</button>' +
+                    '<button type="button" class="btn-secundario" onclick="abrirDetalleFactura(' + f.id_factura + ')">Líneas / Conceptos</button>' +
+                    '<button type="button" class="btn-secundario" onclick="eliminarFacturaAdmin(' + f.id_factura + ')">Eliminar</button>' +
                 "</td>" +
             "</tr>";
     }
 
-    mostrarPaginacionVehiculosAdmin();
+    mostrarPaginacionFacturasAdmin();
 }
 
-function mostrarPaginacionVehiculosAdmin() {
-    var contenedor = document.getElementById("paginacion-admin-vehiculos");
-    var totalPaginas = Math.ceil(vehiculosAdminFiltrados.length / REGISTROS_POR_PAGINA);
+function mostrarPaginacionFacturasAdmin() {
+    var contenedor = document.getElementById("paginacion-admin-facturas");
+    var totalPaginas = Math.ceil(facturasAdminFiltradas.length / REGISTROS_POR_PAGINA);
 
     if (totalPaginas <= 1) {
         contenedor.innerHTML = "";
         return;
     }
 
-    var deshabilitarAnterior = "";
-    if (paginaAdminVehiculos === 1) {
-        deshabilitarAnterior = "disabled";
-    }
-
-    var deshabilitarSiguiente = "";
-    if (paginaAdminVehiculos === totalPaginas) {
-        deshabilitarSiguiente = "disabled";
-    }
+    var deshabilitarAnterior = paginaAdminFacturas === 1 ? "disabled" : "";
+    var deshabilitarSiguiente = paginaAdminFacturas === totalPaginas ? "disabled" : "";
 
     contenedor.innerHTML =
-        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculosAdmin(' + (paginaAdminVehiculos - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
-        '<span>Página ' + paginaAdminVehiculos + ' de ' + totalPaginas + '</span>' +
-        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculosAdmin(' + (paginaAdminVehiculos + 1) + ')" ' + deshabilitarSiguiente + '>Siguiente</button>';
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaFacturasAdmin(' + (paginaAdminFacturas - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
+        '<span>Página ' + paginaAdminFacturas + ' de ' + totalPaginas + '</span>' +
+        '<button type="button" class="btn-paginacion" onclick="cambiarPaginaFacturasAdmin(' + (paginaAdminFacturas + 1) + ')" ' + deshabilitarSiguiente + '>Siguiente</button>';
 }
 
-function cambiarPaginaVehiculosAdmin(nuevaPagina) {
-    paginaAdminVehiculos = nuevaPagina;
-    mostrarTablaVehiculosAdmin();
+function cambiarPaginaFacturasAdmin(nuevaPagina) {
+    paginaAdminFacturas = nuevaPagina;
+    mostrarTablaFacturasAdmin();
 }
 
-function prepararEdicionVehiculoAdmin(matricula, dni, marca, modelo) {
-    matriculaVehiculoSeleccionado = matricula;
-    document.getElementById("admin-veh-matricula").value = matricula;
-    document.getElementById("admin-veh-dni").value = dni;
-    document.getElementById("admin-veh-marca").value = marca;
-    document.getElementById("admin-veh-modelo").value = modelo;
+async function crearFacturaAdmin() {
+    var dni = document.getElementById("factura-cliente").value;
+    var fecha = document.getElementById("factura-fecha").value;
 
-    document.getElementById("form-editar-vehiculo-admin").classList.remove("oculto");
-}
-
-function cancelarEdicionVehiculoAdmin() {
-    matriculaVehiculoSeleccionado = null;
-    document.getElementById("form-editar-vehiculo-admin").reset();
-    document.getElementById("form-editar-vehiculo-admin").classList.add("oculto");
-}
-
-async function guardarCambiosVehiculoAdmin() {
-    if (matriculaVehiculoSeleccionado === null) {
-        return;
-    }
-
-    var datos = {
-        matricula: matriculaVehiculoSeleccionado,
-        dni_cliente: document.getElementById("admin-veh-dni").value,
-        marca: document.getElementById("admin-veh-marca").value,
-        modelo: document.getElementById("admin-veh-modelo").value
-    };
-
-    if (datos.dni_cliente.trim() === "" || datos.marca.trim() === "" || datos.modelo.trim() === "") {
-        alert("Todos los campos son obligatorios.");
+    if (dni === "" || fecha === "") {
+        alert("Selecciona cliente y fecha.");
         return;
     }
 
     try {
-        var response = await fetch("../backend/api/api_admin_vehiculos.php", {
-            method: "PUT",
+        var response = await fetch("../backend/api/api_admin_facturas.php", {
+            method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(datos)
+            body: JSON.stringify({ accion: "crear_factura", dni_cliente: dni, fecha: fecha })
         });
 
         var respuesta = await response.json();
 
         if (respuesta.exito) {
-            cancelarEdicionVehiculoAdmin();
-            cargarVehiculosAdmin();
-            cargarCitasAdmin();
+            await cargarFacturasAdmin();
+            abrirDetalleFactura(respuesta.id_factura);
         } else {
             alert("Error: " + respuesta.mensaje);
         }
@@ -417,36 +583,137 @@ async function guardarCambiosVehiculoAdmin() {
     }
 }
 
-async function eliminarVehiculoAdmin(matricula) {
-    if (!confirm("¿Seguro que quieres eliminar el vehículo " + matricula + "? También se eliminarán sus citas si tiene restricción en cascada.")) {
+async function abrirDetalleFactura(idFactura) {
+    idFacturaEnDetalle = idFactura;
+    document.getElementById("titulo-detalle-factura").textContent = "Conceptos de la Factura #" + idFactura;
+    document.getElementById("panel-detalle-factura").classList.remove("oculto");
+
+    try {
+        var response = await fetch("../backend/api/api_admin_facturas.php?id_factura=" + idFactura);
+        var respuesta = await response.json();
+
+        var tabla = document.getElementById("tabla-lineas-factura");
+        tabla.innerHTML = "";
+
+        if (!respuesta.exito || respuesta.lineas.length === 0) {
+            tabla.innerHTML = '<tr><td colspan="5">Esta factura aún no tiene conceptos añadidos.</td></tr>';
+            return;
+        }
+
+        for (var i = 0; i < respuesta.lineas.length; i++) {
+            var l = respuesta.lineas[i];
+            var subtotal = Number(l.cantidad) * Number(l.precio_unitario);
+
+            tabla.innerHTML +=
+                "<tr>" +
+                    "<td>" + l.concepto + "</td>" +
+                    "<td>" + l.cantidad + "</td>" +
+                    "<td>" + Number(l.precio_unitario).toFixed(2) + " €</td>" +
+                    "<td>" + subtotal.toFixed(2) + " €</td>" +
+                    '<td class="acciones-celda">' +
+                        '<button type="button" class="btn-secundario" onclick="eliminarLineaFactura(' + l.id_linea + ')">Quitar</button>' +
+                    "</td>" +
+                "</tr>";
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+function cerrarDetalleFactura() {
+    idFacturaEnDetalle = null;
+    document.getElementById("panel-detalle-factura").classList.add("oculto");
+}
+
+async function agregarLineaFactura() {
+    if (idFacturaEnDetalle === null) {
+        return;
+    }
+
+    var concepto = document.getElementById("linea-concepto").value.trim();
+    var cantidad = document.getElementById("linea-cantidad").value;
+    var precio = document.getElementById("linea-precio").value;
+
+    if (concepto === "" || cantidad <= 0 || precio === "") {
+        alert("Rellena concepto, cantidad y precio.");
         return;
     }
 
     try {
-        var response = await fetch("../backend/api/api_admin_vehiculos.php", {
+        var response = await fetch("../backend/api/api_admin_facturas.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                accion: "agregar_linea",
+                id_factura: idFacturaEnDetalle,
+                concepto: concepto,
+                cantidad: cantidad,
+                precio_unitario: precio
+            })
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            document.getElementById("form-nueva-linea").reset();
+            document.getElementById("linea-cantidad").value = 1;
+            await abrirDetalleFactura(idFacturaEnDetalle);
+            await cargarFacturasAdmin();
+        } else {
+            alert("Error: " + respuesta.mensaje);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+async function eliminarLineaFactura(idLinea) {
+    try {
+        var response = await fetch("../backend/api/api_admin_facturas.php", {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ matricula: matricula })
+            body: JSON.stringify({ id_linea: idLinea, id_factura: idFacturaEnDetalle })
         });
 
         var respuesta = await response.json();
 
         if (respuesta.exito) {
-            if (matriculaVehiculoSeleccionado === matricula) {
-                cancelarEdicionVehiculoAdmin();
-            }
-            cargarVehiculosAdmin();
-            cargarCitasAdmin();
-        } else {
-            alert("Error: " + respuesta.mensaje);
+            await abrirDetalleFactura(idFacturaEnDetalle);
+            await cargarFacturasAdmin();
         }
     } catch (error) {
         console.error("Error:", error);
     }
 }
 
+async function eliminarFacturaAdmin(idFactura) {
+    if (!confirm("¿Seguro que quieres eliminar la factura #" + idFactura + "?")) {
+        return;
+    }
 
-// CERRAR SESIÓN
+    try {
+        var response = await fetch("../backend/api/api_admin_facturas.php", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id_factura: idFactura })
+        });
+
+        var respuesta = await response.json();
+
+        if (respuesta.exito) {
+            if (idFacturaEnDetalle === idFactura) {
+                cerrarDetalleFactura();
+            }
+            cargarFacturasAdmin();
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+// ==========================================
+// 4. CERRAR SESIÓN
+// ==========================================
 
 async function cerrarSesion() {
     try {

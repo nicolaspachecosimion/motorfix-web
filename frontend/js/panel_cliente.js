@@ -11,15 +11,17 @@ var citasFiltradas = [];
 var paginaCitas = 1;
 
 function iniciarPanel() {
-    // Bloquear fechas anteriores a hoy en el calendario
     var hoy = new Date().toISOString().split("T")[0];
     document.getElementById("fecha_cita").setAttribute("min", hoy);
 
     cargarVehiculos();
     cargarCitas();
+    cargarFacturasCliente();
 }
 
-// GESTIÓN DE VEHÍCULOS
+// ==========================================
+// 1. GESTIÓN DE VEHÍCULOS
+// ==========================================
 
 async function cargarVehiculos() {
     try {
@@ -113,15 +115,8 @@ function mostrarPaginacionVehiculos() {
         return;
     }
 
-    var deshabilitarAnterior = "";
-    if (paginaVehiculos === 1) {
-        deshabilitarAnterior = "disabled";
-    }
-
-    var deshabilitarSiguiente = "";
-    if (paginaVehiculos === totalPaginas) {
-        deshabilitarSiguiente = "disabled";
-    }
+    var deshabilitarAnterior = paginaVehiculos === 1 ? "disabled" : "";
+    var deshabilitarSiguiente = paginaVehiculos === totalPaginas ? "disabled" : "";
 
     contenedor.innerHTML =
         '<button type="button" class="btn-paginacion" onclick="cambiarPaginaVehiculos(' + (paginaVehiculos - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
@@ -162,10 +157,7 @@ async function guardarVehiculo() {
         modelo: document.getElementById("modelo").value
     };
 
-    var metodo = "POST";
-    if (matriculaEnEdicion !== null) {
-        metodo = "PUT";
-    }
+    var metodo = matriculaEnEdicion !== null ? "PUT" : "POST";
 
     try {
         var response = await fetch("../backend/api/api_vehiculos.php", {
@@ -215,7 +207,9 @@ async function eliminarVehiculo(matricula) {
     }
 }
 
-// GESTIÓN DE CITAS
+// ==========================================
+// 2. GESTIÓN DE CITAS
+// ==========================================
 
 async function cargarCitas() {
     try {
@@ -322,15 +316,8 @@ function mostrarPaginacionCitas() {
         return;
     }
 
-    var deshabilitarAnterior = "";
-    if (paginaCitas === 1) {
-        deshabilitarAnterior = "disabled";
-    }
-
-    var deshabilitarSiguiente = "";
-    if (paginaCitas === totalPaginas) {
-        deshabilitarSiguiente = "disabled";
-    }
+    var deshabilitarAnterior = paginaCitas === 1 ? "disabled" : "";
+    var deshabilitarSiguiente = paginaCitas === totalPaginas ? "disabled" : "";
 
     contenedor.innerHTML =
         '<button type="button" class="btn-paginacion" onclick="cambiarPaginaCitas(' + (paginaCitas - 1) + ')" ' + deshabilitarAnterior + '>Anterior</button>' +
@@ -402,7 +389,80 @@ async function eliminarCita(idCita) {
     }
 }
 
-// CERRAR SESIÓN
+// ==========================================
+// 3. CONSULTA DE FACTURAS DEL CLIENTE
+// ==========================================
+
+async function cargarFacturasCliente() {
+    try {
+        var response = await fetch("../backend/api/api_facturas.php");
+        var respuesta = await response.json();
+
+        var tabla = document.getElementById("tabla-facturas-cliente");
+        tabla.innerHTML = "";
+
+        if (!respuesta || !respuesta.exito || respuesta.facturas.length === 0) {
+            tabla.innerHTML = '<tr><td colspan="4">No tienes facturas emitidas.</td></tr>';
+            return;
+        }
+
+        for (var i = 0; i < respuesta.facturas.length; i++) {
+            var f = respuesta.facturas[i];
+            tabla.innerHTML +=
+                "<tr>" +
+                    "<td>#" + f.id_factura + "</td>" +
+                    "<td>" + f.fecha + "</td>" +
+                    "<td>" + Number(f.total).toFixed(2) + " €</td>" +
+                    '<td class="acciones-celda">' +
+                        '<button type="button" class="btn-secundario" onclick="verDetalleFacturaCliente(' + f.id_factura + ')">Ver Desglose</button>' +
+                    "</td>" +
+                "</tr>";
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+async function verDetalleFacturaCliente(idFactura) {
+    document.getElementById("titulo-factura-cliente").textContent = "Desglose de Factura #" + idFactura;
+    document.getElementById("detalle-factura-cliente").classList.remove("oculto");
+
+    try {
+        var response = await fetch("../backend/api/api_facturas.php?id_factura=" + idFactura);
+        var respuesta = await response.json();
+
+        var tabla = document.getElementById("tabla-detalle-factura-cliente");
+        tabla.innerHTML = "";
+
+        if (!respuesta.exito || respuesta.lineas.length === 0) {
+            tabla.innerHTML = '<tr><td colspan="4">Esta factura no tiene conceptos detallados.</td></tr>';
+            return;
+        }
+
+        for (var i = 0; i < respuesta.lineas.length; i++) {
+            var l = respuesta.lineas[i];
+            var subtotal = Number(l.cantidad) * Number(l.precio_unitario);
+
+            tabla.innerHTML +=
+                "<tr>" +
+                    "<td>" + l.concepto + "</td>" +
+                    "<td>" + l.cantidad + "</td>" +
+                    "<td>" + Number(l.precio_unitario).toFixed(2) + " €</td>" +
+                    "<td>" + subtotal.toFixed(2) + " €</td>" +
+                "</tr>";
+        }
+    } catch (error) {
+        console.error("Error:", error);
+    }
+}
+
+function cerrarDetalleFacturaCliente() {
+    document.getElementById("detalle-factura-cliente").classList.add("oculto");
+}
+
+// ==========================================
+// 4. CERRAR SESIÓN
+// ==========================================
 
 async function cerrarSesion() {
     try {

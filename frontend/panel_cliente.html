@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotorFix - Área de Cliente</title>
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/panel.css?v=3">
-    <script src="js/panel_cliente.js" defer></script>
+    <link rel="stylesheet" href="css/global.css?v=4">
+    <link rel="stylesheet" href="css/panel.css?v=4">
+    <script src="js/panel_cliente.js?v=4" defer></script>
 </head>
 <body class="pantalla-panel" onload="iniciarPanel()">
     <header class="navbar-panel">
@@ -20,7 +20,7 @@
     </header>
 
     <main class="contenedor-panel">
-        <!-- Gestión de Vehículos -->
+        <!-- SECCIÓN 1: GESTIÓN DE VEHÍCULOS -->
         <section class="tarjeta-seccion">
             <h2>Mis Vehículos</h2>
             
@@ -63,7 +63,7 @@
             <div id="paginacion-vehiculos" class="paginacion-contenedor"></div>
         </section>
 
-        <!-- Gestión de Citas -->
+        <!-- SECCIÓN 2: GESTIÓN DE CITAS -->
         <section class="tarjeta-seccion">
             <h2>Mis Citas en Taller</h2>
 
@@ -121,6 +121,45 @@
             </div>
 
             <div id="paginacion-citas" class="paginacion-contenedor"></div>
+        </section>
+
+        <!-- SECCIÓN 3: MIS FACTURAS -->
+        <section class="tarjeta-seccion">
+            <h2>Mis Facturas</h2>
+
+            <div id="detalle-factura-cliente" class="subtarjeta-detalle oculto">
+                <h3 id="titulo-factura-cliente">Desglose de Factura</h3>
+                <div class="tabla-responsive">
+                    <table class="tabla-datos">
+                        <thead>
+                            <tr>
+                                <th>Concepto</th>
+                                <th>Cantidad</th>
+                                <th>Precio Unitario</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-detalle-factura-cliente">
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn-secundario" onclick="cerrarDetalleFacturaCliente()">Cerrar Desglose</button>
+            </div>
+
+            <div class="tabla-responsive">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Nº Factura</th>
+                            <th>Fecha</th>
+                            <th>Total (21% IVA)</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-facturas-cliente">
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </body>
